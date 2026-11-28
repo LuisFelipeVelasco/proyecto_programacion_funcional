@@ -65,7 +65,6 @@ package object ReconstCadenas {
       }
 
     def reconstruirCadena(subCadenasValidas:Seq[Seq[Char]]) : Seq [Char] = {
-      println(subCadenasValidas)
       if(subCadenasValidas.length==1 && subCadenasValidas(0).length ==n ) subCadenasValidas(0)
       else {
         val cadenasCandidatas = getSiguientesCadenasCandidatas(subCadenasValidas)
