@@ -133,23 +133,21 @@ package object ReconstCadenas {
     //   - Filtra candidatas antes de consultar el oraculo.
     //   - Usa un arbol de sufijos para almacenar y consultar las Seq[Seq[Char]].
 
-    // Alfabeto del oraculo
-    val alfabeto = Seq('a', 'c', 'g', 't')
 
     // Recursion que hace las veces de un ciclo "while".
     //   k  : longitud de las cadenas que se van a construir
     //   sc : subsecuencias validas de longitud k/2
     def mientras(k: Int, sc: Seq[Seq[Char]]): Seq[Char] = {
       // Arbol de sufijos de las subsecuencias validas
-      val arbol = arbolDeSufijos(sc)
       // Caso base: k supero a n
       if (k > n) Nil
       // Paso 1: generar las posibles candidatas
       else {val posibles = (for {
         // Todas las concatenaciones de dos elementos de sc
-        sc1 <- sc
-        sc2 <- sc
-      } yield sc1 ++ sc2 )
+          sc1 <- sc
+          sc2 <- sc
+        } yield sc1 ++ sc2 )
+        val arbol = arbolDeSufijos(sc)
 
         // Paso 2: filtro por ventanas (antes de llamar al oraculo)
         // Revisa todas las ventanas contiguas de longitud k/2 de cada posible
