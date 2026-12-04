@@ -62,40 +62,42 @@ package object ReconstCadenas {
   // Solucion mejorada
   // ============================================================
 
+  // Extiende cada cadena con cada caracter del alfabeto
+  def getSiguientesCadenasCandidatas(cadenasCandidatas : Seq[Seq[Char]]):Seq[Seq[Char]] = {
+    (for{
+      i<-cadenasCandidatas
+      j<-alfabeto
+    } yield i:+j).toSeq
+  }
+
+  // Conserva solo las candidatas que el oraculo acepta.
+  // Si una aceptada ya tiene longitud n, es la solucion y se retorna sola.
+  def evaluarCadenasCandidatas(cadenasCandidatas:Seq[Seq[Char]],cadenasCandidatasValidas: Seq[Seq[Char]] ,n: Int , o:Oraculo) : Seq[Seq[Char]] =
+    cadenasCandidatas match {
+      case Seq() => cadenasCandidatasValidas
+      case cadenaCandidata+:resto =>
+        if(o(cadenaCandidata)){
+          if(cadenaCandidata.length==n) Seq(cadenaCandidata)
+          else evaluarCadenasCandidatas(resto,cadenasCandidatasValidas :+ cadenaCandidata, n, o)
+        }
+        else {
+          evaluarCadenasCandidatas(resto,cadenasCandidatasValidas, n,o)
+        }
+    }
+
   def reconstruirCadenaMejorado(n: Int, o: Oraculo): Seq[Char] = {
     // Reconstruye la secuencia de longitud n usando el oraculo o.
     // Propiedad usada: si s = s1 ++ s2, entonces s1 y s2 son subsecuencias de s.
     // Estrategia: hacer crecer las subsecuencias validas un caracter a la vez.
 
-    // Extiende cada cadena con cada caracter del alfabeto
-    def getSiguientesCadenasCandidatas(cadenasCandidatas : Seq[Seq[Char]]):Seq[Seq[Char]] = {
-      (for{
-        i<-cadenasCandidatas
-        j<-alfabeto
-      } yield i:+j).toSeq
-    }
 
-    // Conserva solo las candidatas que el oraculo acepta.
-    // Si una aceptada ya tiene longitud n, es la solucion y se retorna sola.
-    def evaluarCadenasCandidatas(cadenasCandidatas:Seq[Seq[Char]],cadenasCandidatasValidas: Seq[Seq[Char]]) : Seq[Seq[Char]] =
-      cadenasCandidatas match {
-        case Seq() => cadenasCandidatasValidas
-        case cadenaCandidata+:resto =>
-          if(o(cadenaCandidata)){
-            if(cadenaCandidata.length==n) Seq(cadenaCandidata)
-            else evaluarCadenasCandidatas(resto,cadenasCandidatasValidas :+ cadenaCandidata)
-          }
-          else {
-            evaluarCadenasCandidatas(resto,cadenasCandidatasValidas)
-          }
-      }
-
-    // Repite "extender y filtrar" hasta tener una unica cadena de longitud n
     def reconstruirCadena(subCadenasValidas:Seq[Seq[Char]]) : Seq [Char] = {
+      // Repite "extender y filtrar" hasta tener una unica cadena de longitud n
+
       if(subCadenasValidas.length==1 && subCadenasValidas(0).length ==n ) subCadenasValidas(0)
       else {
         val cadenasCandidatas = getSiguientesCadenasCandidatas(subCadenasValidas)
-        reconstruirCadena(evaluarCadenasCandidatas(cadenasCandidatas, Seq()))
+        reconstruirCadena(evaluarCadenasCandidatas(cadenasCandidatas, Seq(),n,o))
       }
     }
     // Se inicia con la cadena vacia
@@ -162,7 +164,7 @@ package object ReconstCadenas {
 
         // Paso 4: decidir si terminar o continuar
         // Si k == n, se retorna la candidata encontrada (o Nil si no hay ninguna)
-        if (k == n) then ( if (candidatos.nonEmpty) candidatos.head else Nil)
+        if (k == n) ( if (candidatos.nonEmpty) candidatos.head else Nil)
         // Si no, se duplica k y las candidatas pasan a ser la base del siguiente paso
         else mientras(k*2, candidatos)
       }
@@ -171,7 +173,7 @@ package object ReconstCadenas {
     // Arranque
     // Caso n == 1 (tratado aparte por recomendacion de la IA):
     // se retornan los caracteres que el oraculo acepta.
-    if n == 1 then alfabeto.filter(c => o(Seq(c)))
+    if (n == 1) alfabeto.filter(c => o(Seq(c)))
     // Caso general:
     //   1. alfabeto.map(Seq(_)) convierte cada caracter en una secuencia:
     //      Seq(Seq('a'), Seq('c'), Seq('g'), Seq('t'))
