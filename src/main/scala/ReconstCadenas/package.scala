@@ -105,22 +105,66 @@ package object ReconstCadenas {
   }
 
   // ============================================================
-  // Soluciones turbo (pendientes de implementar)
+  // Soluciones turbo y turbo mejorada
   // ============================================================
 
-  //  def reconstruirCadenaTurbo(n: Int, o: Oraculo): Seq[Char] = {
-  //    // Reconstruye la secuencia de longitud n (potencia de 2) usando el oraculo o.
-  //    // Propiedad usada: si s = s1 ++ s2, entonces s1 y s2 son subsecuencias de s.
-  //    ???
-  //  }
-  //
-  //  def reconstruirCadenaTurboMejorada(n: Int, o: Oraculo): Seq[Char] = {
-  //    // Reconstruye la secuencia de longitud n (potencia de 2) usando el oraculo o.
-  //    // Propiedad usada: si s = s1 ++ s2, entonces s1 y s2 son subsecuencias de s.
-  //    // Ademas, filtra candidatas antes de consultar el oraculo para ir mas rapido.
-  //    ???
-  //  }
-  //
+  def filtrar(sc: Seq[Seq[Char]], k: Int): Seq[Seq[Char]] = {
+    // Recibe un conjunto de cadenas sc de longitud k y devuelve las cadenas s = s1 ++ s2
+    // (con s1, s2 en sc) cuyas subcadenas contiguas de longitud k pertenecen todas a sc.
+    // Como s1 (primera ventana) y s2 (ultima ventana) ya pertenecen a sc por construccion,
+    // basta verificar las k - 1 ventanas internas obtenidas con sliding(k).
+    for {
+      s1 <- sc
+      s2 <- sc
+      s = s1 ++ s2
+      if s.sliding(k).drop(1).take(k - 1).forall(w => sc.contains(w))
+    } yield s
+  }
+
+  def reconstruirCadenaTurbo(n: Int, o: Oraculo): Seq[Char] = {
+    // Reconstruye la secuencia de longitud n (potencia de 2) usando el oraculo o.
+    // Propiedad usada: si s = s1 ++ s2, entonces s1 y s2 son subsecuencias de s.
+    @scala.annotation.tailrec
+    def reconstruir(k: Int, sc: Seq[Seq[Char]]): Seq[Char] = {
+      if (k > n || sc.isEmpty) Seq.empty[Char]
+      else {
+        val candidatos = for {
+          s1 <- sc
+          s2 <- sc
+        } yield s1 ++ s2
+
+        if (k == n) candidatos.find(o).getOrElse(Seq.empty[Char])
+        else reconstruir(k * 2, candidatos.filter(o))
+      }
+    }
+
+    n match {
+      case x if x <= 0 => Seq.empty[Char]
+      case 1           => alfabeto.map(Seq(_)).find(o).getOrElse(Seq.empty[Char])
+      case _           => reconstruir(2, alfabeto.map(Seq(_)).filter(o))
+    }
+  }
+
+  def reconstruirCadenaTurboMejorada(n: Int, o: Oraculo): Seq[Char] = {
+    // Reconstruye la secuencia de longitud n (potencia de 2) usando el oraculo o.
+    // Propiedad usada: si s = s1 ++ s2, entonces s1 y s2 son subsecuencias de s.
+    // Ademas, filtra candidatas antes de consultar el oraculo para ir mas rapido.
+    @scala.annotation.tailrec
+    def reconstruir(k: Int, sc: Seq[Seq[Char]]): Seq[Char] = {
+      if (k > n || sc.isEmpty) Seq.empty[Char]
+      else {
+        val candidatos = filtrar(sc, k / 2)
+        if (k == n) candidatos.find(o).getOrElse(Seq.empty[Char])
+        else reconstruir(k * 2, candidatos.filter(o))
+      }
+    }
+
+    n match {
+      case x if x <= 0 => Seq.empty[Char]
+      case 1           => alfabeto.map(Seq(_)).find(o).getOrElse(Seq.empty[Char])
+      case _           => reconstruir(2, alfabeto.map(Seq(_)).filter(o))
+    }
+  }
 
   // ============================================================
   // Solucion turbo acelerada

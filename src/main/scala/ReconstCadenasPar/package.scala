@@ -69,16 +69,107 @@ package object ReconstCadenasPar {
     // recibe la longitud de la secuencia que hay que reconstruir (n, potencia de 2), y un oraculo para esa secuencia
     // y devuelve la secuencia reconstruida
     // Usa la propiedad de que si s=s1++s2 entonces s1 y s2 tambien son subsecuencias de s
-    // Usa paralelismo de tareas y/o datos
-    ???
+    // Usa paralelismo de tareas (common.parallel) dividiendo SC segun el umbral
+    val u = math.max(1, umbral)
+
+    def evaluarPares(subSc: Seq[Seq[Char]], todoSc: Seq[Seq[Char]]): Seq[Seq[Char]] = {
+      if (subSc.length <= u) {
+        for {
+          s1 <- subSc
+          s2 <- todoSc
+          s = s1 ++ s2
+          if o(s)
+        } yield s
+      } else {
+        val (izq, der) = subSc.splitAt(subSc.length / 2)
+        val (resIzq, resDer) = parallel(
+          evaluarPares(izq, todoSc),
+          evaluarPares(der, todoSc)
+        )
+        resIzq ++ resDer
+      }
+    }
+
+    def buscarPar(subSc: Seq[Seq[Char]], todoSc: Seq[Seq[Char]]): Option[Seq[Char]] = {
+      if (subSc.length <= u) {
+        (for {
+          s1 <- subSc
+          s2 <- todoSc
+        } yield s1 ++ s2).find(o)
+      } else {
+        val (izq, der) = subSc.splitAt(subSc.length / 2)
+        val (resIzq, resDer) = parallel(
+          buscarPar(izq, todoSc),
+          buscarPar(der, todoSc)
+        )
+        resIzq.orElse(resDer)
+      }
+    }
+
+    @scala.annotation.tailrec
+    def reconstruir(k: Int, sc: Seq[Seq[Char]]): Seq[Char] = {
+      if (k > n || sc.isEmpty) Seq.empty[Char]
+      else if (k == n) buscarPar(sc, sc).getOrElse(Seq.empty[Char])
+      else reconstruir(k * 2, evaluarPares(sc, sc))
+    }
+
+    n match {
+      case x if x <= 0 => Seq.empty[Char]
+      case 1           => alfabeto.map(Seq(_)).find(o).getOrElse(Seq.empty[Char])
+      case _           => reconstruir(2, alfabeto.map(Seq(_)).filter(o))
+    }
   }
 
   def reconstruirCadenaTurboMejoradaPar(umbral: Int)(n: Int, o: Oraculo): Seq[Char] = {
     // recibe la longitud de la secuencia que hay que reconstruir (n, potencia de 2), y un oraculo para esa secuencia
     // y devuelve la secuencia reconstruida
     // Usa la propiedad de que si s=s1++s2 entonces s1 y s2 tambien son subsecuencias de s
-    // Usa paralelismo de tareas y/o datos
-    ???
+    // Usa paralelismo de tareas (common.parallel en filtrarPar) y paralelismo de datos (ParVector via .par)
+    val u = math.max(1, umbral)
+
+    def filtrarPar(subSc: Seq[Seq[Char]], todoSc: Seq[Seq[Char]], k: Int): Seq[Seq[Char]] = {
+      if (subSc.length <= u) {
+        for {
+          s1 <- subSc
+          s2 <- todoSc
+          s = s1 ++ s2
+          if s.sliding(k).drop(1).take(k - 1).forall(w => todoSc.contains(w))
+        } yield s
+      } else {
+        val (izq, der) = subSc.splitAt(subSc.length / 2)
+        val (resIzq, resDer) = parallel(
+          filtrarPar(izq, todoSc, k),
+          filtrarPar(der, todoSc, k)
+        )
+        resIzq ++ resDer
+      }
+    }
+
+    @scala.annotation.tailrec
+    def reconstruir(k: Int, sc: Seq[Seq[Char]]): Seq[Char] = {
+      if (k > n || sc.isEmpty) Seq.empty[Char]
+      else {
+        val candidatos =
+          if (sc.length <= u) filtrar(sc, k / 2)
+          else filtrarPar(sc, sc, k / 2)
+
+        if (k == n) {
+          if (sc.length <= u) candidatos.find(o).getOrElse(Seq.empty[Char])
+          else candidatos.toVector.par.find(o).getOrElse(Seq.empty[Char])
+        } else {
+          val siguientes =
+            if (sc.length <= u) candidatos.filter(o)
+            else candidatos.toVector.par.filter(o).seq
+          reconstruir(k * 2, siguientes)
+        }
+      }
+    }
+
+    n match {
+      case x if x <= 0 => Seq.empty[Char]
+      case 1           => alfabeto.map(Seq(_)).find(o).getOrElse(Seq.empty[Char])
+      case _           => reconstruir(2, alfabeto.map(Seq(_)).filter(o))
+    }
   }
 
   def reconstruirCadenaTurboAceleradaPar(umbral: Int)(n: Int, o: Oraculo): Seq[Char] = {
