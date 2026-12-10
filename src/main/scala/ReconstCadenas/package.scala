@@ -181,6 +181,7 @@ package object ReconstCadenas {
     // Recursion que hace las veces de un ciclo "while".
     //   k  : longitud de las cadenas que se van a construir
     //   sc : subsecuencias validas de longitud k/2
+    @scala.annotation.tailrec
     def mientras(k: Int, sc: Seq[Seq[Char]]): Seq[Char] = {
       // Arbol de sufijos de las subsecuencias validas
       // Caso base: k supero a n
