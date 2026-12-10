@@ -1,154 +1,118 @@
 import ArbolSufijos._
 import Oraculo._
 
-// ============================================================================
-// Paquete ReconstCadenas
-// ============================================================================
-// Implementaciones secuenciales de los algoritmos de reconstruccion de cadenas
-// de ADN a partir de consultas a un oraculo:
-//   1. Solucion ingenua (`reconstruirCadenaIngenuo`)
-//   2. Solucion mejorada (`reconstruirCadenaMejorado`)
-//   3. Solucion turbo (`reconstruirCadenaTurbo`)
-//   4. Solucion turbo mejorada (`reconstruirCadenaTurboMejorada`)
-//   5. Solucion turbo acelerada con arbol de sufijos (`reconstruirCadenaTurboAcelerada`)
-// ============================================================================
 package object ReconstCadenas {
 
-  // --------------------------------------------------------------------------
-  // Constantes derivadas del alfabeto
-  // --------------------------------------------------------------------------
-
-  private val ultimoIndexAlfabeto    = alfabeto.length - 1
+  private val ultimoIndexAlfabeto = alfabeto.length - 1
   private val primerCaracterAlfabeto = alfabeto.head
   private val ultimoCaracterAlfabeto = alfabeto.last
-
-  // Mapa ciclico al siguiente caracter del alfabeto: a->c, c->g, g->t, t->a.
   private val getSiguienteCaracter = alfabeto.zip(alfabeto.tail :+ alfabeto.head).toMap
 
-  // ==========================================================================
-  // Funciones auxiliares (generacion exhaustiva y busqueda lineal)
-  // ==========================================================================
+  // ============================================================
+  // Funciones auxiliares
+  // ============================================================
 
-  // Retorna la cadena siguiente a la actual en orden de odometro (el caracter
-  // de la izquierda es el primero en avanzar y genera acarreo al dar la vuelta).
-  //   subActualCadena    : porcion restante por procesar
-  //   subSiguienteCadena : prefijo ya calculado del resultado
-  def getSiguienteCadena(
-    subActualCadena: Seq[Char],
-    subSiguienteCadena: Seq[Char]
-  ): Seq[Char] = subActualCadena match {
+  def getSiguienteCadena( subActualCadena: Seq[Char],subSiguienteCadena: Seq[Char]): Seq[Char] = subActualCadena match {
+    // Retorna la cadena que sigue a la actual segun el alfabeto, como un odometro
+    // (el primer caracter de la izquierda es el que avanza primero).
+    //   subActualCadena    : parte de la cadena que falta por procesar
+    //   subSiguienteCadena : parte ya calculada del resultado
     case Seq() => Seq()
     case primerCaracter +: resto =>
       val siguienteCaracter = getSiguienteCaracter(primerCaracter)
-      // Si era el ultimo caracter del alfabeto, reinicia al primero y propaga el acarreo.
-      if (primerCaracter == ultimoCaracterAlfabeto)
-        getSiguienteCadena(resto, subSiguienteCadena :+ siguienteCaracter)
-      // Si no, avanza este caracter y mantiene intacto el resto de la cadena.
-      else
-        (subSiguienteCadena :+ siguienteCaracter) ++ resto
+      // Si era el ultimo caracter, vuelve al primero y "lleva uno" a la siguiente posicion
+      if (primerCaracter == ultimoCaracterAlfabeto) getSiguienteCadena(resto,subSiguienteCadena :+ siguienteCaracter)
+      // Si no, avanza este caracter y conserva el resto igual
+      else (subSiguienteCadena :+ siguienteCaracter) ++ resto
+  }
+  def getAlfabetoN(n:Int): Seq[Seq[Char]] = {
+    // Retorna todas las cadenas posibles de longitud n sobre el alfabeto
+    // (se permiten caracteres repetidos).
+    val cadenaFinal= Seq.fill(n)(ultimoCaracterAlfabeto)
+    val cadenaInicial= Seq.fill(n)(primerCaracterAlfabeto)
+
+    // Acumula cadenas desde la inicial hasta llegar a la final
+    def almacenarCadenas(cadena:Seq[Char] , almacenCadenas:Seq[Seq[Char]]): Seq[Seq[Char]] = {
+      if(cadena==cadenaFinal) almacenCadenas :+ cadena
+      else almacenarCadenas(getSiguienteCadena(cadena,Seq()), almacenCadenas :+ cadena)
+    }
+    almacenarCadenas(cadenaInicial,Seq())
+  }
+  def encontrarCadena(posiblesCadenas:Seq[Seq[Char]], o:Oraculo):Seq[Char]= posiblesCadenas match {
+    // Recorre las cadenas posibles y retorna la primera que el oraculo acepta.
+    // Si ninguna es aceptada, retorna Seq().
+    case Seq() => Seq()
+    case posibleCadena+:resto =>
+      if(o(posibleCadena)) posibleCadena
+      else encontrarCadena(resto,o)
   }
 
-  // Genera todas las |alfabeto|^n cadenas posibles de longitud `n`
-  // (permitiendo caracteres repetidos).
-  def getAlfabetoN(n: Int): Seq[Seq[Char]] = {
-    val cadenaFinal   = Seq.fill(n)(ultimoCaracterAlfabeto)
-    val cadenaInicial = Seq.fill(n)(primerCaracterAlfabeto)
+  // ============================================================
+  // Solucion ingenua
+  // ============================================================
 
-    // Acumula las cadenas iterando desde `cadenaInicial` hasta `cadenaFinal`.
-    def almacenarCadenas(
-      cadena: Seq[Char],
-      almacenCadenas: Seq[Seq[Char]]
-    ): Seq[Seq[Char]] = {
-      if (cadena == cadenaFinal) almacenCadenas :+ cadena
-      else almacenarCadenas(getSiguienteCadena(cadena, Seq()), almacenCadenas :+ cadena)
-    }
-
-    almacenarCadenas(cadenaInicial, Seq())
-  }
-
-  // Recorre las cadenas candidatas y retorna la primera aceptada por el oraculo `o`.
-  // Si ninguna es aceptada, retorna `Seq()`.
-  def encontrarCadena(posiblesCadenas: Seq[Seq[Char]], o: Oraculo): Seq[Char] =
-    posiblesCadenas match {
-      case Seq() => Seq()
-      case posibleCadena +: resto =>
-        if (o(posibleCadena)) posibleCadena
-        else encontrarCadena(resto, o)
-    }
-
-  // ==========================================================================
-  // 1. Solucion ingenua
-  // ==========================================================================
-
-  // Genera todas las 4^n cadenas posibles de longitud `n` y consulta al oraculo
-  // una por una hasta encontrar la secuencia buscada.
   def reconstruirCadenaIngenuo(n: Int, o: Oraculo): Seq[Char] = {
-    val alfabetoN = getAlfabetoN(n)
-    encontrarCadena(alfabetoN, o)
+    // Genera todas las cadenas de longitud n y le pregunta al oraculo
+    // por cada una hasta encontrar la correcta.
+    val alfabetoN=getAlfabetoN(n)
+    encontrarCadena(alfabetoN,o)
   }
 
-  // ==========================================================================
-  // 2. Solucion mejorada (crecimiento incremental caracter a caracter)
-  // ==========================================================================
+  // ============================================================
+  // Solucion mejorada
+  // ============================================================
 
-  // Extiende cada cadena candidata actual agregando cada caracter del alfabeto al final.
-  def getSiguientesCadenasCandidatas(
-    cadenasCandidatas: Seq[Seq[Char]]
-  ): Seq[Seq[Char]] = {
-    (for {
-      i <- cadenasCandidatas
-      j <- alfabeto
-    } yield i :+ j).toSeq
+  // Extiende cada cadena con cada caracter del alfabeto
+  def getSiguientesCadenasCandidatas(cadenasCandidatas : Seq[Seq[Char]]):Seq[Seq[Char]] = {
+    (for{
+      i<-cadenasCandidatas
+      j<-alfabeto
+    } yield i:+j).toSeq
   }
 
-  // Filtra las candidatas conservando solo las aceptadas por el oraculo `o`.
-  // Si encuentra una cadena valida de longitud `n`, termina de inmediato y la retorna sola.
-  def evaluarCadenasCandidatas(
-    cadenasCandidatas: Seq[Seq[Char]],
-    cadenasCandidatasValidas: Seq[Seq[Char]],
-    n: Int,
-    o: Oraculo
-  ): Seq[Seq[Char]] =
+  // Conserva solo las candidatas que el oraculo acepta.
+  // Si una aceptada ya tiene longitud n, es la solucion y se retorna sola.
+  def evaluarCadenasCandidatas(cadenasCandidatas:Seq[Seq[Char]],cadenasCandidatasValidas: Seq[Seq[Char]] ,n: Int , o:Oraculo) : Seq[Seq[Char]] =
     cadenasCandidatas match {
       case Seq() => cadenasCandidatasValidas
-      case cadenaCandidata +: resto =>
-        if (o(cadenaCandidata)) {
-          if (cadenaCandidata.length == n) Seq(cadenaCandidata)
-          else evaluarCadenasCandidatas(resto, cadenasCandidatasValidas :+ cadenaCandidata, n, o)
-        } else {
-          evaluarCadenasCandidatas(resto, cadenasCandidatasValidas, n, o)
+      case cadenaCandidata+:resto =>
+        if(o(cadenaCandidata)){
+          if(cadenaCandidata.length==n) Seq(cadenaCandidata)
+          else evaluarCadenasCandidatas(resto,cadenasCandidatasValidas :+ cadenaCandidata, n, o)
+        }
+        else {
+          evaluarCadenasCandidatas(resto,cadenasCandidatasValidas, n,o)
         }
     }
 
-  // Reconstruye la secuencia de longitud `n` haciendo crecer las subcadenas
-  // validas un caracter a la vez.
-  // Propiedad utilizada: si s = s1 ++ s2, entonces s1 y s2 son subcadenas de s.
   def reconstruirCadenaMejorado(n: Int, o: Oraculo): Seq[Char] = {
+    // Reconstruye la secuencia de longitud n usando el oraculo o.
+    // Propiedad usada: si s = s1 ++ s2, entonces s1 y s2 son subsecuencias de s.
+    // Estrategia: hacer crecer las subsecuencias validas un caracter a la vez.
 
-    // Repite el ciclo "extender y filtrar" hasta obtener la unica cadena de longitud `n`.
-    def reconstruirCadena(subCadenasValidas: Seq[Seq[Char]]): Seq[Char] = {
-      if (subCadenasValidas.length == 1 && subCadenasValidas(0).length == n)
-        subCadenasValidas(0)
+
+    def reconstruirCadena(subCadenasValidas:Seq[Seq[Char]]) : Seq [Char] = {
+      // Repite "extender y filtrar" hasta tener una unica cadena de longitud n
+
+      if(subCadenasValidas.length==1 && subCadenasValidas(0).length ==n ) subCadenasValidas(0)
       else {
         val cadenasCandidatas = getSiguientesCadenasCandidatas(subCadenasValidas)
-        reconstruirCadena(evaluarCadenasCandidatas(cadenasCandidatas, Seq(), n, o))
+        reconstruirCadena(evaluarCadenasCandidatas(cadenasCandidatas, Seq(),n,o))
       }
     }
-
-    // Inicia la construccion a partir de la cadena vacia.
+    // Se inicia con la cadena vacia
     reconstruirCadena(Seq(Seq()))
   }
 
-  // ==========================================================================
-  // 3 y 4. Soluciones Turbo y Turbo Mejorada (duplicacion de longitud k -> 2k)
-  // ==========================================================================
+  // ============================================================
+  // Soluciones turbo y turbo mejorada
+  // ============================================================
 
-  // Recibe el conjunto `sc` de subcadenas validas de longitud `k` y retorna
-  // todas las concatenaciones `s = s1 ++ s2` (con s1, s2 en sc) cuyas
-  // subcadenas contiguas de longitud `k` pertenecen todas a `sc`.
-  // Como la primera ventana (`s1`) y la ultima (`s2`) ya estan en `sc`, basta
-  // validar las `k - 1` ventanas internas obtenidas con `sliding(k)`.
   def filtrar(sc: Seq[Seq[Char]], k: Int): Seq[Seq[Char]] = {
+    // Recibe un conjunto de cadenas sc de longitud k y devuelve las cadenas s = s1 ++ s2
+    // (con s1, s2 en sc) cuyas subcadenas contiguas de longitud k pertenecen todas a sc.
+    // Como s1 (primera ventana) y s2 (ultima ventana) ya pertenecen a sc por construccion,
+    // basta verificar las k - 1 ventanas internas obtenidas con sliding(k).
     for {
       s1 <- sc
       s2 <- sc
@@ -157,15 +121,13 @@ package object ReconstCadenas {
     } yield s
   }
 
-  // Reconstruye la secuencia de longitud `n` (potencia de 2) duplicando en cada
-  // iteracion la longitud de las subcadenas validas (`k = 2, 4, 8, ..., n`).
-  // Propiedad utilizada: si s = s1 ++ s2, entonces s1 y s2 son subcadenas de s.
   def reconstruirCadenaTurbo(n: Int, o: Oraculo): Seq[Char] = {
+    // Reconstruye la secuencia de longitud n (potencia de 2) usando el oraculo o.
+    // Propiedad usada: si s = s1 ++ s2, entonces s1 y s2 son subsecuencias de s.
     @scala.annotation.tailrec
     def reconstruir(k: Int, sc: Seq[Seq[Char]]): Seq[Char] = {
       if (k > n || sc.isEmpty) Seq.empty[Char]
       else {
-        // Producto cartesiano de `sc` consigo mismo para formar candidatas de longitud `k`.
         val candidatos = for {
           s1 <- sc
           s2 <- sc
@@ -183,10 +145,10 @@ package object ReconstCadenas {
     }
   }
 
-  // Version mejorada de Turbo: antes de consultar el oraculo, poda las
-  // candidatas imposibles usando `filtrar(sc, k / 2)`, reduciendo de forma
-  // drastica el numero de llamadas al oraculo.
   def reconstruirCadenaTurboMejorada(n: Int, o: Oraculo): Seq[Char] = {
+    // Reconstruye la secuencia de longitud n (potencia de 2) usando el oraculo o.
+    // Propiedad usada: si s = s1 ++ s2, entonces s1 y s2 son subsecuencias de s.
+    // Ademas, filtra candidatas antes de consultar el oraculo para ir mas rapido.
     @scala.annotation.tailrec
     def reconstruir(k: Int, sc: Seq[Seq[Char]]): Seq[Char] = {
       if (k > n || sc.isEmpty) Seq.empty[Char]
@@ -204,55 +166,63 @@ package object ReconstCadenas {
     }
   }
 
-  // ==========================================================================
-  // 5. Solucion Turbo Acelerada (poda por ventanas con Arbol de Sufijos)
-  // ==========================================================================
+  // ============================================================
+  // Solucion turbo acelerada
+  // ============================================================
 
-  // Reconstruye la secuencia de longitud `n` (potencia de 2) combinando:
-  //   - Duplicacion de longitud (`k -> 2k`).
-  //   - Filtro previo de ventanas deslizantes antes de consultar el oraculo.
-  //   - Un arbol de sufijos (`arbolDeSufijos`) para verificar pertenencia de
-  //     cada ventana en O(k/2) en lugar de busqueda lineal sobre `sc`.
   def reconstruirCadenaTurboAcelerada(n: Int, o: Oraculo): Seq[Char] = {
+    // Reconstruye la secuencia de longitud n (potencia de 2) usando el oraculo o.
+    // Propiedad usada: si s = s1 ++ s2, entonces s1 y s2 son subsecuencias de s.
+    // Mejoras:
+    //   - Filtra candidatas antes de consultar el oraculo.
+    //   - Usa un arbol de sufijos para almacenar y consultar las Seq[Seq[Char]].
 
-    // Recursion que actua como ciclo iterativo sobre la longitud `k`:
-    //   k  : longitud de las cadenas candidatas a construir en esta iteracion
-    //   sc : subcadenas validas de longitud `k / 2`
+
+    // Recursion que hace las veces de un ciclo "while".
+    //   k  : longitud de las cadenas que se van a construir
+    //   sc : subsecuencias validas de longitud k/2
     def mientras(k: Int, sc: Seq[Seq[Char]]): Seq[Char] = {
-      // Caso base: `k` supero la longitud objetivo `n`.
+      // Arbol de sufijos de las subsecuencias validas
+      // Caso base: k supero a n
       if (k > n) Nil
-      else {
-        // Paso 1: generar todas las concatenaciones posibles de longitud `k`.
-        val posibles = (for {
+      // Paso 1: generar las posibles candidatas
+      else {val posibles = (for {
+        // Todas las concatenaciones de dos elementos de sc
           sc1 <- sc
           sc2 <- sc
-        } yield sc1 ++ sc2)
-
-        // Construir el arbol de sufijos con las subcadenas validas de longitud `k / 2`.
+        } yield sc1 ++ sc2 )
         val arbol = arbolDeSufijos(sc)
 
-        // Paso 2: filtro por ventanas deslizantes (antes de llamar al oraculo).
-        // Conserva `w` solo si todas sus ventanas contiguas de longitud `k / 2`
-        // pertenecen al arbol de sufijos de `sc`.
-        val filtroventanas = posibles.filter(w =>
-          w.sliding(k / 2).forall(sub => pertenece(sub, arbol))
-        )
+        // Paso 2: filtro por ventanas (antes de llamar al oraculo)
+        // Revisa todas las ventanas contiguas de longitud k/2 de cada posible
+        // y la conserva solo si todas estan en sc.
+        // Ejemplo con k = 2: en "ag" las ventanas son "a" y "g",
+        // y ambas deben estar en sc, por ejemplo ["a", "c", "g"].
+        val filtroventanas = posibles.filter(w => w.sliding(k/2).forall(sub => pertenece(sub,arbol)))
 
-        // Paso 3: validar las candidatas sobrevivientes contra el oraculo.
+        // Paso 3: filtro con el oraculo
+        // Deja solo las que realmente estan en la cadena buscada
         val candidatos = filtroventanas.filter(o)
 
-        // Paso 4: si se alcanzo la longitud `n`, retornar la cadena encontrada;
-        // en caso contrario, duplicar `k` y continuar con las nuevas candidatas.
-        if (k == n) (if (candidatos.nonEmpty) candidatos.head else Nil)
-        else mientras(k * 2, candidatos)
+        // Paso 4: decidir si terminar o continuar
+        // Si k == n, se retorna la candidata encontrada (o Nil si no hay ninguna)
+        if (k == n) ( if (candidatos.nonEmpty) candidatos.head else Nil)
+        // Si no, se duplica k y las candidatas pasan a ser la base del siguiente paso
+        else mientras(k*2, candidatos)
       }
     }
 
-    // Caso base n == 1: el ciclo `mientras` inicia en k = 2, por lo que se
-    // evalua directamente cada caracter del alfabeto contra el oraculo.
+    // Arranque
+    // Caso n == 1 (tratado aparte por recomendacion de la IA):
+    // se retornan los caracteres que el oraculo acepta.
     if (n == 1) alfabeto.filter(c => o(Seq(c)))
-    // Caso general (n >= 2): filtra los caracteres del alfabeto presentes en la
-    // cadena objetivo y arranca `mientras` desde k = 2.
+    // Caso general:
+    //   1. alfabeto.map(Seq(_)) convierte cada caracter en una secuencia:
+    //      Seq(Seq('a'), Seq('c'), Seq('g'), Seq('t'))
+    //   2. filter(o) descarta los caracteres que no estan en la cadena buscada.
+    //      Ejemplo: para "agca" se conservan 'a', 'c', 'g' y se descarta 't'.
+    //   3. Se hace la primera llamada a mientras con k = 2.
     else mientras(2, alfabeto.map(Seq(_)).filter(o))
+
   }
 }
