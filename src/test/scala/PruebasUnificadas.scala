@@ -66,7 +66,7 @@ object PruebasUnificadas extends App {
   // ==========================================================================
   def ejecutarPruebasTurbo(): Unit = {
     println("============================================================")
-    println("SECCION 1: PRUEBAS FUNCIONALES TURBO (PruebasTurbo.scala)")
+    println("SECCION 1: PRUEBAS FUNCIONALES TURBO")
     println("============================================================")
 
     // Genera una cadena aleatoria determinista de longitud `n` usando `seed`.
@@ -186,7 +186,7 @@ object PruebasUnificadas extends App {
   // ==========================================================================
   def ejecutarBenchmarkTurbo(): Unit = {
     println("============================================================")
-    println("SECCION 2: BENCHMARKS TURBO (BenchmarkTurbo.scala)")
+    println("SECCION 2: BENCHMARKS TURBO")
     println("============================================================")
 
     // Configuracion de ScalaMeter: 2 a 4 corridas de calentamiento y 3 de medicion.
@@ -277,7 +277,7 @@ object PruebasUnificadas extends App {
   // ==========================================================================
   // SECCION 3: Pruebas de rendimiento de Ingenuo y Mejorado
   // ==========================================================================
-  // Incluye los bloques originales de `pruebas2.sc`:
+  // Incluye los bloques originales de ``:
   //   3A. Pruebas : `reconstruirCadenaIngenuo` vs `reconstruirCadenaIngenuoPar`
   //       sobre `sec2` (n = 4) con umbrales 128, 64, 32, 16, 8, 4 y 2.
   //   3B. Peores casos de Bruijn para `reconstruirCadenaMejorado` y su version
@@ -289,7 +289,7 @@ object PruebasUnificadas extends App {
   // 3A. Pruebas  sobre `sec2` (n = 4, 4^4 = 256 cadenas candidatas).
   def ejecutarPruebasIngenuo(): Unit = {
     println("============================================================")
-    println("SECCION 3A: PRUEBAS INGENUO - BLOQUE  (pruebas2.sc)")
+    println("SECCION 3A: PRUEBAS INGENUO - BLOQUE ")
     println("============================================================")
 
     val o1 = crearOraculo(costoOraculo)(sec1)
@@ -313,7 +313,7 @@ object PruebasUnificadas extends App {
   //     maximizan la cantidad de bigramas/trigramas distintos para exigir al algoritmo).
   def ejecutarPruebasMejorado(): Unit = {
     println("============================================================")
-    println("SECCION 3B: PRUEBAS MEJORADO - PEORES CASOS (pruebas2.sc)")
+    println("SECCION 3B: PRUEBAS MEJORADO - PEORES CASOS ")
     println("============================================================")
 
     // n = 8: 7 bigramas distintos.
@@ -360,7 +360,7 @@ object PruebasUnificadas extends App {
   // 3C. Pruebas de `reconstruirCadenaIngenuo` sobre `sec1` (n = 2) y `sec2` (n = 4).
   def ejecutarPruebasIngenuoSec1YSec2(): Unit = {
     println("============================================================")
-    println("SECCION 3C: PRUEBAS INGENUO sec1 y sec2 (pruebas2.sc)")
+    println("SECCION 3C: PRUEBAS INGENUO sec1 y sec2 ")
     println("============================================================")
 
     val o1 = crearOraculo(costoOraculo)(sec1)
@@ -393,7 +393,7 @@ object PruebasUnificadas extends App {
   // ==========================================================================
   def ejecutarPruebasTurboAcelerada(): Unit = {
     println("============================================================")
-    println("SECCION 4: PRUEBAS TURBO ACELERADA (pruebas2.sc / pruebasSE.sc)")
+    println("SECCION 4: PRUEBAS TURBO ACELERADA")
     println("============================================================")
 
     // Caso 1: sec4 (n = 16) con umbrales 16, 8 y 4.
