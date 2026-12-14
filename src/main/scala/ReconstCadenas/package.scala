@@ -94,7 +94,7 @@ package object ReconstCadenas {
     def reconstruirCadena(subCadenasValidas:Seq[Seq[Char]]) : Seq [Char] = {
       // Repite "extender y filtrar" hasta tener una unica cadena de longitud n
 
-      if(subCadenasValidas.length==1 && subCadenasValidas(0).length ==n ) subCadenasValidas(0)
+      if(subCadenasValidas.length==1 && subCadenasValidas(0).length == n ) subCadenasValidas(0)
       else {
         val cadenasCandidatas = getSiguientesCadenasCandidatas(subCadenasValidas)
         reconstruirCadena(evaluarCadenasCandidatas(cadenasCandidatas, Seq(),n,o))
@@ -126,22 +126,19 @@ package object ReconstCadenas {
     // Propiedad usada: si s = s1 ++ s2, entonces s1 y s2 son subsecuencias de s.
     @scala.annotation.tailrec
     def reconstruir(k: Int, sc: Seq[Seq[Char]]): Seq[Char] = {
-      if (k > n || sc.isEmpty) Seq.empty[Char]
-      else {
-        val candidatos = for {
-          s1 <- sc
-          s2 <- sc
-        } yield s1 ++ s2
+      val candidatos = for {
+        s1 <- sc
+        s2 <- sc
+      } yield s1 ++ s2
 
-        if (k == n) candidatos.find(o).getOrElse(Seq.empty[Char])
-        else reconstruir(k * 2, candidatos.filter(o))
-      }
+      if (k == n) candidatos.find(o)
+      else reconstruir(k * 2, candidatos.filter(o))
     }
 
     n match {
       case x if x <= 0 => Seq.empty[Char]
-      case 1           => alfabeto.map(Seq(_)).find(o).getOrElse(Seq.empty[Char])
-      case _           => reconstruir(2, alfabeto.map(Seq(_)).filter(o))
+      case 1           => alfabeto.map(c => Seq(c)).find(o)
+      case _           => reconstruir(2, alfabeto.map(c => Seq(c)).filter(o))
     }
   }
 
@@ -151,18 +148,15 @@ package object ReconstCadenas {
     // Ademas, filtra candidatas antes de consultar el oraculo para ir mas rapido.
     @scala.annotation.tailrec
     def reconstruir(k: Int, sc: Seq[Seq[Char]]): Seq[Char] = {
-      if (k > n || sc.isEmpty) Seq.empty[Char]
-      else {
-        val candidatos = filtrar(sc, k / 2)
-        if (k == n) candidatos.find(o).getOrElse(Seq.empty[Char])
-        else reconstruir(k * 2, candidatos.filter(o))
-      }
+      val candidatos = filtrar(sc, k / 2)
+      if (k == n) candidatos.find(o)
+      else reconstruir(k * 2, candidatos.filter(o))
     }
 
     n match {
       case x if x <= 0 => Seq.empty[Char]
-      case 1           => alfabeto.map(Seq(_)).find(o).getOrElse(Seq.empty[Char])
-      case _           => reconstruir(2, alfabeto.map(Seq(_)).filter(o))
+      case 1           => alfabeto.map(c => Seq(c)).find(o)
+      case _           => reconstruir(2, alfabeto.map(c => Seq(c)).filter(o))
     }
   }
 
@@ -222,7 +216,7 @@ package object ReconstCadenas {
     //   2. filter(o) descarta los caracteres que no estan en la cadena buscada.
     //      Ejemplo: para "agca" se conservan 'a', 'c', 'g' y se descarta 't'.
     //   3. Se hace la primera llamada a mientras con k = 2.
-    else mientras(2, alfabeto.map(Seq(_)).filter(o))
+    else mientras(2, alfabeto.map(c => Sec(c)).filter(o))
 
   }
 }
